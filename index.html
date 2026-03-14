@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en" class="">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TaskFlow — Dashboard</title>
+  <link rel="shortcut icon" type="image/x-icon" href="https://cdn-icons-png.flaticon.com/512/8660/8660747.png" />
+  <meta name="description" content="TaskFlow Dashboard — View task status summary, charts, and manage data imports/exports.">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: 'class' }</script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+</head>
+<body class="bg-gray-50 dark:bg-gray-950 min-h-screen transition-colors duration-200">
+
+  <!-- ══════════════════ Navigation ══════════════════ -->
+  <nav class="bg-white/80 dark:bg-gray-900/80 backdrop-blur-xl border-b border-gray-200/60 dark:border-gray-800/60 sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/25">
+            <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>
+          </div>
+          <span class="text-xl font-extrabold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">TaskFlow</span>
+        </div>
+        <div class="hidden md:flex items-center gap-1">
+          <a href="index.html" data-nav-link class="px-4 py-2 rounded-xl text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all flex items-center gap-2">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+            Dashboard
+          </a>
+          <a href="taskboard.html" data-nav-link class="px-4 py-2 rounded-xl text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all flex items-center gap-2">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/><path d="M15 3v18"/></svg>
+            Task Board
+          </a>
+          <a href="archive.html" data-nav-link class="px-4 py-2 rounded-xl text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all flex items-center gap-2">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+            Archive
+          </a>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="theme-toggle" class="p-2.5 rounded-xl text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer" title="Toggle Theme"></button>
+          <button id="mobile-menu-toggle" class="md:hidden p-2.5 rounded-xl text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="mobile-menu" class="hidden md:hidden pb-4 border-t border-gray-200 dark:border-gray-700 mt-2 pt-3 space-y-1">
+        <a href="index.html" data-nav-link class="block px-4 py-2.5 rounded-xl text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all">Dashboard</a>
+        <a href="taskboard.html" data-nav-link class="block px-4 py-2.5 rounded-xl text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all">Task Board</a>
+        <a href="archive.html" data-nav-link class="block px-4 py-2.5 rounded-xl text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all">Archive</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ══════════════════ Main Content ══════════════════ -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+    <!-- Page Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8 animate-fadeIn">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white">Dashboard</h1>
+        <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Overview of your project tasks and progress</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <input type="file" id="import-file" accept=".json" class="hidden" onchange="handleImportFile(event)">
+        <button onclick="importData()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-750 shadow-sm hover:shadow transition-all cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Import
+        </button>
+        <button onclick="exportData()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm shadow-blue-500/25 hover:shadow-lg hover:shadow-blue-500/30 transition-all cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Export
+        </button>
+      </div>
+    </div>
+
+    <!-- Dashboard Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+
+      <!-- Left: Status Cards (3 cols) -->
+      <div class="lg:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-4 stagger-children">
+
+        <!-- Todo Card -->
+        <a href="taskboard.html?filter=todo" class="card-hover group block bg-white dark:bg-gray-900 rounded-2xl border border-gray-200/80 dark:border-gray-800 p-5 relative overflow-hidden">
+          <div class="absolute top-0 left-0 w-1 h-full bg-blue-500 rounded-r-full"></div>
+          <div class="flex items-start justify-between">
+            <div class="ml-2">
+              <p class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Todo</p>
+              <p id="count-todo" class="text-4xl font-extrabold text-gray-900 dark:text-white mt-2 animate-countUp">0</p>
+              <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">Tasks awaiting start</p>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center text-blue-500 group-hover:scale-110 transition-transform">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+            </div>
+          </div>
+        </a>
+
+        <!-- In Progress Card -->
+        <a href="taskboard.html?filter=inprogress" class="card-hover group block bg-white dark:bg-gray-900 rounded-2xl border border-gray-200/80 dark:border-gray-800 p-5 relative overflow-hidden">
+          <div class="absolute top-0 left-0 w-1 h-full bg-amber-500 rounded-r-full"></div>
+          <div class="flex items-start justify-between">
+            <div class="ml-2">
+              <p class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">In Progress</p>
+              <p id="count-inprogress" class="text-4xl font-extrabold text-gray-900 dark:text-white mt-2 animate-countUp">0</p>
+              <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">Currently being worked on</p>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-900/30 flex items-center justify-center text-amber-500 group-hover:scale-110 transition-transform">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
+          </div>
+        </a>
+
+        <!-- Done Card -->
+        <a href="taskboard.html?filter=done" class="card-hover group block bg-white dark:bg-gray-900 rounded-2xl border border-gray-200/80 dark:border-gray-800 p-5 relative overflow-hidden">
+          <div class="absolute top-0 left-0 w-1 h-full bg-emerald-500 rounded-r-full"></div>
+          <div class="flex items-start justify-between">
+            <div class="ml-2">
+              <p class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Done</p>
+              <p id="count-done" class="text-4xl font-extrabold text-gray-900 dark:text-white mt-2 animate-countUp">0</p>
+              <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">Successfully completed</p>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-900/30 flex items-center justify-center text-emerald-500 group-hover:scale-110 transition-transform">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            </div>
+          </div>
+        </a>
+
+        <!-- Backlog Card -->
+        <a href="taskboard.html?filter=backlog" class="card-hover group block bg-white dark:bg-gray-900 rounded-2xl border border-gray-200/80 dark:border-gray-800 p-5 relative overflow-hidden">
+          <div class="absolute top-0 left-0 w-1 h-full bg-indigo-500 rounded-r-full"></div>
+          <div class="flex items-start justify-between">
+            <div class="ml-2">
+              <p class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Backlog</p>
+              <p id="count-backlog" class="text-4xl font-extrabold text-gray-900 dark:text-white mt-2 animate-countUp">0</p>
+              <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">Deferred or carried over</p>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-900/30 flex items-center justify-center text-indigo-500 group-hover:scale-110 transition-transform">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+            </div>
+          </div>
+        </a>
+
+      </div>
+
+      <!-- Right: Pie Chart (2 cols) -->
+      <div class="lg:col-span-2 bg-white dark:bg-gray-900 rounded-2xl border border-gray-200/80 dark:border-gray-800 p-6 flex flex-col items-center justify-center animate-fadeIn">
+        <h2 class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-6 self-start">Task Distribution</h2>
+        <div class="w-full max-w-[280px] mx-auto relative">
+          <canvas id="status-chart"></canvas>
+          <!-- Center label -->
+          <div id="chart-center" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+            <span id="chart-total" class="text-3xl font-extrabold text-gray-900 dark:text-white">0</span>
+            <span class="text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wider">Total</span>
+          </div>
+        </div>
+        <!-- Empty state for chart -->
+        <div id="chart-empty" class="hidden empty-state text-center py-8">
+          <div class="w-16 h-16 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center mx-auto mb-4">
+            <svg class="w-8 h-8 text-gray-300 dark:text-gray-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0110 10"/></svg>
+          </div>
+          <p class="text-sm font-medium text-gray-400 dark:text-gray-500">No tasks yet</p>
+          <p class="text-xs text-gray-400 dark:text-gray-600 mt-1">Create tasks on the Task Board</p>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Quick Stats Bar -->
+    <div id="quick-stats" class="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-4 animate-slideUp hidden">
+      <div class="bg-white dark:bg-gray-900 rounded-xl border border-gray-200/80 dark:border-gray-800 px-4 py-3 text-center">
+        <p class="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase">Active Sprint</p>
+        <p id="qs-sprint" class="text-sm font-bold text-gray-900 dark:text-white mt-1 truncate">—</p>
+      </div>
+      <div class="bg-white dark:bg-gray-900 rounded-xl border border-gray-200/80 dark:border-gray-800 px-4 py-3 text-center">
+        <p class="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase">Completion</p>
+        <p id="qs-completion" class="text-sm font-bold text-emerald-600 dark:text-emerald-400 mt-1">—</p>
+      </div>
+      <div class="bg-white dark:bg-gray-900 rounded-xl border border-gray-200/80 dark:border-gray-800 px-4 py-3 text-center">
+        <p class="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase">Total Sprints</p>
+        <p id="qs-total-sprints" class="text-sm font-bold text-gray-900 dark:text-white mt-1">0</p>
+      </div>
+      <div class="bg-white dark:bg-gray-900 rounded-xl border border-gray-200/80 dark:border-gray-800 px-4 py-3 text-center">
+        <p class="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase">Recent Activity</p>
+        <p id="qs-activity" class="text-sm font-bold text-gray-900 dark:text-white mt-1">—</p>
+      </div>
+    </div>
+
+  </main>
+
+  <script src="app.js"></script>
+  <script src="dashboard.js"></script>
+</body>
+</html>
