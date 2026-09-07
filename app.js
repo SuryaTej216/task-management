@@ -4,6 +4,54 @@
 
 const APP_STORAGE_KEY = 'taskflow_data';
 const THEME_KEY = 'taskflow_theme';
+const SPRINT_SETTINGS_KEY = 'taskflow_sprint_settings';
+
+// ── Sprint Settings ─────────────────────────────────────────
+
+function getDefaultSprintSettings() {
+  return {
+    durationDays: 14,
+    originDate: '2026-03-08',
+    numberOffset: 0,
+    paused: false,
+    pausedAt: null,
+    archiveDone: true,
+    moveToBacklog: true,
+    generateReport: true,
+  };
+}
+
+function getSprintSettings() {
+  try {
+    const raw = localStorage.getItem(SPRINT_SETTINGS_KEY);
+    if (!raw) return getDefaultSprintSettings();
+    const parsed = JSON.parse(raw);
+    if (!parsed.durationDays || !parsed.originDate) return getDefaultSprintSettings();
+    // Clamp duration to valid range
+    parsed.durationDays = Math.max(1, Math.min(60, parseInt(parsed.durationDays) || 14));
+    // Ensure numberOffset exists
+    parsed.numberOffset = parseInt(parsed.numberOffset) || 0;
+    // Ensure paused fields exist
+    if (typeof parsed.paused !== 'boolean') parsed.paused = false;
+    if (parsed.paused && !parsed.pausedAt) parsed.pausedAt = new Date().toISOString();
+    // Ensure end sprint action preferences exist (default to true)
+    if (typeof parsed.archiveDone !== 'boolean') parsed.archiveDone = true;
+    if (typeof parsed.moveToBacklog !== 'boolean') parsed.moveToBacklog = true;
+    if (typeof parsed.generateReport !== 'boolean') parsed.generateReport = true;
+    return parsed;
+  } catch {
+    return getDefaultSprintSettings();
+  }
+}
+
+function saveSprintSettings(settings) {
+  settings.durationDays = Math.max(1, Math.min(60, parseInt(settings.durationDays) || 14));
+  settings.numberOffset = parseInt(settings.numberOffset) || 0;
+  if (typeof settings.archiveDone !== 'boolean') settings.archiveDone = true;
+  if (typeof settings.moveToBacklog !== 'boolean') settings.moveToBacklog = true;
+  if (typeof settings.generateReport !== 'boolean') settings.generateReport = true;
+  localStorage.setItem(SPRINT_SETTINGS_KEY, JSON.stringify(settings));
+}
 
 // ── Data Model ──────────────────────────────────────────────
 

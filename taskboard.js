@@ -377,12 +377,22 @@ function deleteTask(id) {
 }
 
 // ── Automatic Sprint System ─────────────────────────────────
-// Sprint 1 starts March 8, 2026. Each sprint is exactly 2 weeks.
+// Sprint origin and duration are configurable via Sprint Settings.
 
-const SPRINT_ORIGIN = new Date('2026-03-08T00:00:00');
-const SPRINT_DURATION_MS = 14 * 24 * 60 * 60 * 1000; // 14 days
+function getSprintOrigin() {
+  const settings = getSprintSettings();
+  return new Date(settings.originDate + 'T00:00:00');
+}
+
+function getSprintDurationMs() {
+  const settings = getSprintSettings();
+  return settings.durationDays * 24 * 60 * 60 * 1000;
+}
 
 function getSprintInfo(date = new Date()) {
+  const SPRINT_ORIGIN = getSprintOrigin();
+  const SPRINT_DURATION_MS = getSprintDurationMs();
+  const settings = getSprintSettings();
   const diffMs = date.getTime() - SPRINT_ORIGIN.getTime();
   if (diffMs < 0) {
     // Before Sprint 1
@@ -393,11 +403,14 @@ function getSprintInfo(date = new Date()) {
       endDate: SPRINT_ORIGIN,
       displayEndDate: new Date(SPRINT_ORIGIN.getTime() - 86400000).toISOString(),
       daysRemaining: Math.ceil(Math.abs(diffMs) / 86400000),
+      durationDays: settings.durationDays,
+      isPaused: settings.paused,
       isActive: false,
     };
   }
   const sprintIndex = Math.floor(diffMs / SPRINT_DURATION_MS);
-  const sprintNumber = sprintIndex + 1;
+  const rawNumber = sprintIndex + 1;
+  const sprintNumber = Math.max(1, rawNumber + (settings.numberOffset || 0));
   const startDate = new Date(SPRINT_ORIGIN.getTime() + sprintIndex * SPRINT_DURATION_MS);
   const endDate = new Date(startDate.getTime() + SPRINT_DURATION_MS);
   // Display end date is the last day of the sprint (endDate - 1 day)
@@ -407,17 +420,23 @@ function getSprintInfo(date = new Date()) {
 
   return {
     number: sprintNumber,
+    rawNumber,
     name: `Sprint ${sprintNumber}`,
     startDate: startDate.toISOString(),
     endDate: endDate.toISOString(),
     displayEndDate: displayEndDate.toISOString(),
     daysRemaining,
+    durationDays: settings.durationDays,
+    isPaused: settings.paused,
     isActive: true,
   };
 }
 
 function processSprintTransitions() {
   const data = getData();
+  const settings = getSprintSettings();
+  // Skip auto-transitions when paused
+  if (settings.paused) return;
   const currentSprint = getSprintInfo();
   if (!currentSprint.isActive) return;
 
@@ -433,25 +452,33 @@ function processSprintTransitions() {
   const now = new Date();
   const activeOldSprints = data.sprints.filter(s => s.status === 'active');
 
+  const archiveDone = settings.archiveDone !== false;
+  const moveToBacklog = settings.moveToBacklog !== false;
+  const generateReport = settings.generateReport !== false;
+
   activeOldSprints.forEach(sprint => {
     let completed = 0;
     let carriedForward = 0;
     const total = data.tasks.length;
 
-    // Snapshot tasks for the report
-    sprint.taskSnapshot = data.tasks.map(t => ({
-      title: t.title,
-      description: t.description || '',
-      priority: t.priority,
-      status: t.status,
-      createdAt: t.createdAt,
-    }));
+    // Snapshot tasks for the report if requested
+    if (generateReport) {
+      sprint.taskSnapshot = data.tasks.map(t => ({
+        title: t.title,
+        description: t.description || '',
+        priority: t.priority,
+        status: t.status,
+        createdAt: t.createdAt,
+      }));
+    }
 
     data.tasks.forEach(task => {
       if (task.status === 'todo' || task.status === 'inprogress') {
-        task.status = 'backlog';
-        task.updatedAt = now.toISOString();
-        carriedForward++;
+        if (moveToBacklog) {
+          task.status = 'backlog';
+          task.updatedAt = now.toISOString();
+          carriedForward++;
+        }
       } else if (task.status === 'done') {
         completed++;
       }
@@ -462,13 +489,20 @@ function processSprintTransitions() {
     if (!sprint.endDate) sprint.endDate = now.toISOString();
     sprint.totalTasks = total;
     sprint.completedTasks = completed;
-    sprint.carriedForward = carriedForward;
+    sprint.carriedForward = moveToBacklog ? carriedForward : 0;
     sprint.completionPercentage = pct;
 
-    // Remove done tasks (preserved in snapshot)
-    data.tasks = data.tasks.filter(t => t.status !== 'done');
+    // Remove done tasks if requested
+    if (archiveDone) {
+      data.tasks = data.tasks.filter(t => t.status !== 'done');
+    }
 
-    logActivity('Sprint Ended', `"${sprint.name}" auto-completed — ${completed}/${total} tasks done (${pct}%). Done tasks archived.`);
+    // Remove sprint report from data.sprints if report was opted out
+    if (!generateReport) {
+      data.sprints = data.sprints.filter(s => s.id !== sprint.id);
+    }
+
+    logActivity('Sprint Ended', `"${sprint.name}" auto-completed — ${completed}/${total} tasks done (${pct}%).`);
   });
 
   // Create the current sprint
@@ -491,17 +525,49 @@ function processSprintTransitions() {
 function renderSprintIndicator() {
   const indicator = document.getElementById('sprint-indicator');
   const sprint = getSprintInfo();
+  const settings = getSprintSettings();
+  const durationLabel = settings.durationDays === 7 ? '1-week' : settings.durationDays === 14 ? '2-week' : settings.durationDays === 21 ? '3-week' : settings.durationDays === 28 ? '4-week' : `${settings.durationDays}-day`;
+
+  const gearBtn = `<button onclick="openSprintSettings()" class="sprint-settings-btn p-1 rounded-lg text-gray-400 hover:text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all cursor-pointer" title="Sprint Settings"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg></button>`;
 
   if (!sprint.isActive) {
-    indicator.innerHTML = `<span class="text-gray-400">Sprints begin ${formatDate(sprint.endDate.toISOString ? sprint.endDate.toISOString() : sprint.endDate)}</span>`;
+    indicator.innerHTML = `
+      <span class="inline-flex items-center gap-2 flex-wrap">
+        <span class="text-gray-400">Sprints begin ${formatDate(sprint.endDate.toISOString ? sprint.endDate.toISOString() : sprint.endDate)}</span>
+        <span class="text-gray-400">•</span>
+        <span class="text-xs text-gray-400">${durationLabel} sprints</span>
+        ${gearBtn}
+      </span>`;
     return;
   }
 
+  // Pause/Resume button
+  const pauseBtn = settings.paused
+    ? `<button onclick="resumeSprint()" class="sprint-action-btn inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/20 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 border border-emerald-200 dark:border-emerald-800 transition-all cursor-pointer" title="Resume Sprint"><i class="bi bi-play-fill"></i>Resume</button>`
+    : `<button onclick="pauseSprint()" class="sprint-action-btn inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 hover:bg-amber-100 dark:hover:bg-amber-900/40 border border-amber-200 dark:border-amber-800 transition-all cursor-pointer" title="Pause Sprint"><i class="bi bi-pause-fill"></i>Pause</button>`;
+
+  // Delete button
+  const deleteBtn = `<button onclick="deleteCurrentSprint()" class="sprint-action-btn inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 hover:bg-red-100 dark:hover:bg-red-900/40 border border-red-200 dark:border-red-800 transition-all cursor-pointer" title="Delete Sprint"><i class="bi bi-trash3-fill"></i>End</button>`;
+
+  // Paused state badge
+  const pausedBadge = settings.paused
+    ? `<span class="sprint-paused-badge"><i class="bi bi-pause-circle-fill mr-0.5"></i>PAUSED</span>`
+    : '';
+
+  const statusDot = settings.paused
+    ? `<span class="w-2 h-2 rounded-full bg-amber-500"></span>`
+    : `<span class="w-2 h-2 rounded-full bg-emerald-500 sprint-active"></span>`;
+  const statusColor = settings.paused
+    ? 'text-amber-600 dark:text-amber-400'
+    : 'text-emerald-600 dark:text-emerald-400';
+
   indicator.innerHTML = `
     <span class="inline-flex items-center gap-2 flex-wrap">
+      <span class="sprint-number-badge" title="Sprint Number">#${sprint.number}</span>
+      ${pausedBadge}
       <span class="inline-flex items-center gap-1.5">
-        <span class="w-2 h-2 rounded-full bg-emerald-500 sprint-active"></span>
-        <span class="font-semibold text-emerald-600 dark:text-emerald-400">${sprint.name}</span>
+        ${statusDot}
+        <span class="font-semibold ${statusColor}">${sprint.name}</span>
       </span>
       <span class="text-gray-400">•</span>
       <span><i class="bi bi-calendar3 text-gray-400 mr-1"></i>${formatDate(sprint.startDate)} — ${formatDate(sprint.displayEndDate)}</span>
@@ -509,7 +575,390 @@ function renderSprintIndicator() {
       <span class="inline-flex items-center gap-1 font-semibold ${sprint.daysRemaining <= 3 ? 'text-red-500' : 'text-blue-500'}">
         <i class="bi bi-hourglass-split"></i>${sprint.daysRemaining}d left
       </span>
+      <span class="text-gray-400">•</span>
+      <span class="text-xs text-gray-400">${durationLabel} sprints</span>
+      <span class="inline-flex items-center gap-1 ml-1">
+        ${pauseBtn}
+        ${deleteBtn}
+        ${gearBtn}
+      </span>
     </span>`;
+}
+
+// ── Sprint Settings Modal ───────────────────────────────────
+
+let currentSprintSettingDefaults = {
+  archiveDone: true,
+  moveToBacklog: true,
+  generateReport: true,
+};
+
+function openSprintSettings() {
+  const modal = document.getElementById('sprint-settings-modal');
+  const settings = getSprintSettings();
+  const sprint = getSprintInfo();
+
+  currentSprintSettingDefaults = {
+    archiveDone: settings.archiveDone !== false,
+    moveToBacklog: settings.moveToBacklog !== false,
+    generateReport: settings.generateReport !== false,
+  };
+
+  // Set the custom days input
+  document.getElementById('sprint-custom-days').value = settings.durationDays;
+
+  // Set sprint number input
+  document.getElementById('sprint-number-input').value = sprint.number;
+
+  // Highlight the active preset button
+  updateDurationPresetUI(settings.durationDays);
+
+  // Render Yes/No default toggle buttons
+  renderSprintSettingDefaultsUI();
+
+  // Update the info panel
+  updateSprintSettingsPreview(settings.durationDays);
+
+  modal.classList.remove('hidden');
+}
+
+function closeSprintSettings() {
+  document.getElementById('sprint-settings-modal').classList.add('hidden');
+}
+
+function selectDurationPreset(days) {
+  document.getElementById('sprint-custom-days').value = days;
+  updateDurationPresetUI(days);
+  updateSprintSettingsPreview(days);
+}
+
+function onCustomDaysInput() {
+  const input = document.getElementById('sprint-custom-days');
+  let val = parseInt(input.value) || 14;
+  val = Math.max(1, Math.min(60, val));
+  updateDurationPresetUI(val);
+  updateSprintSettingsPreview(val);
+}
+
+function updateDurationPresetUI(days) {
+  document.querySelectorAll('.sprint-preset-btn').forEach(btn => {
+    const btnDays = parseInt(btn.dataset.days);
+    if (btnDays === days) {
+      btn.classList.add('sprint-preset-active');
+    } else {
+      btn.classList.remove('sprint-preset-active');
+    }
+  });
+}
+
+function setSprintSettingDefault(key, value) {
+  currentSprintSettingDefaults[key] = value;
+  renderSprintSettingDefaultsUI();
+}
+
+function renderSprintSettingDefaultsUI() {
+  const keys = [
+    { key: 'archiveDone', yesId: 'setting-archive-yes', noId: 'setting-archive-no' },
+    { key: 'moveToBacklog', yesId: 'setting-backlog-yes', noId: 'setting-backlog-no' },
+    { key: 'generateReport', yesId: 'setting-report-yes', noId: 'setting-report-no' },
+  ];
+
+  keys.forEach(({ key, yesId, noId }) => {
+    const yesBtn = document.getElementById(yesId);
+    const noBtn = document.getElementById(noId);
+    if (!yesBtn || !noBtn) return;
+
+    if (currentSprintSettingDefaults[key]) {
+      yesBtn.className = 'px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer end-opt-active-yes';
+      noBtn.className = 'px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer end-opt-inactive';
+    } else {
+      yesBtn.className = 'px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer end-opt-inactive';
+      noBtn.className = 'px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer end-opt-active-no';
+    }
+  });
+}
+
+function updateSprintSettingsPreview(durationDays) {
+  const settings = getSprintSettings();
+  const origin = new Date(settings.originDate + 'T00:00:00');
+  const durationMs = durationDays * 24 * 60 * 60 * 1000;
+  const now = new Date();
+  const diffMs = now.getTime() - origin.getTime();
+
+  const previewEl = document.getElementById('sprint-settings-preview');
+
+  if (diffMs < 0) {
+    previewEl.innerHTML = `
+      <div class="text-center py-3">
+        <p class="text-sm text-gray-500 dark:text-gray-400">Sprints haven't started yet</p>
+        <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">Origin: ${formatDate(settings.originDate)}</p>
+      </div>`;
+    return;
+  }
+
+  const sprintIndex = Math.floor(diffMs / durationMs);
+  const rawNumber = sprintIndex + 1;
+  // Read the sprint number input to compute the offset preview
+  const numInput = document.getElementById('sprint-number-input');
+  const desiredNum = parseInt(numInput.value) || rawNumber;
+  const startDate = new Date(origin.getTime() + sprintIndex * durationMs);
+  const endDate = new Date(startDate.getTime() + durationMs);
+  const displayEndDate = new Date(endDate.getTime() - 86400000);
+  const msRemaining = endDate.getTime() - now.getTime();
+  const daysRemaining = Math.ceil(msRemaining / 86400000);
+  const durationLabel = durationDays === 7 ? '1 week' : durationDays === 14 ? '2 weeks' : durationDays === 21 ? '3 weeks' : durationDays === 28 ? '4 weeks' : `${durationDays} days`;
+
+  const pausedLabel = settings.paused ? `<span class="sprint-paused-badge ml-2"><i class="bi bi-pause-circle-fill mr-0.5"></i>PAUSED</span>` : '';
+
+  previewEl.innerHTML = `
+    <div class="grid grid-cols-2 gap-3">
+      <div class="bg-gray-50 dark:bg-gray-900 rounded-xl p-3 text-center">
+        <p class="text-2xl font-extrabold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">#${desiredNum}</p>
+        <p class="text-[10px] font-semibold text-gray-400 dark:text-gray-500 uppercase mt-1">Sprint Number</p>
+      </div>
+      <div class="bg-gray-50 dark:bg-gray-900 rounded-xl p-3 text-center">
+        <p class="text-2xl font-extrabold ${daysRemaining <= 3 ? 'text-red-500' : 'text-emerald-500'}">${daysRemaining}d</p>
+        <p class="text-[10px] font-semibold text-gray-400 dark:text-gray-500 uppercase mt-1">Days Left${pausedLabel}</p>
+      </div>
+    </div>
+    <div class="mt-3 bg-gray-50 dark:bg-gray-900 rounded-xl p-3">
+      <div class="flex items-center justify-between text-xs">
+        <span class="text-gray-500 dark:text-gray-400"><i class="bi bi-calendar3 mr-1"></i>${formatDate(startDate.toISOString())} — ${formatDate(displayEndDate.toISOString())}</span>
+        <span class="font-semibold text-blue-500">${durationLabel}</span>
+      </div>
+    </div>`;
+}
+
+function saveSprintSettingsFromModal() {
+  const daysInput = document.getElementById('sprint-custom-days');
+  const numInput = document.getElementById('sprint-number-input');
+  let days = parseInt(daysInput.value) || 14;
+  days = Math.max(1, Math.min(60, days));
+  let desiredNum = parseInt(numInput.value) || 1;
+  desiredNum = Math.max(1, desiredNum);
+
+  const settings = getSprintSettings();
+  const oldDays = settings.durationDays;
+
+  // Compute the offset needed to make the current sprint match desiredNum
+  const origin = new Date(settings.originDate + 'T00:00:00');
+  const durationMs = days * 24 * 60 * 60 * 1000;
+  const now = new Date();
+  const diffMs = now.getTime() - origin.getTime();
+  let rawNumber = 1;
+  if (diffMs >= 0) {
+    rawNumber = Math.floor(diffMs / durationMs) + 1;
+  }
+  const oldOffset = settings.numberOffset;
+  const newOffset = desiredNum - rawNumber;
+
+  settings.durationDays = days;
+  settings.numberOffset = newOffset;
+  settings.archiveDone = currentSprintSettingDefaults.archiveDone;
+  settings.moveToBacklog = currentSprintSettingDefaults.moveToBacklog;
+  settings.generateReport = currentSprintSettingDefaults.generateReport;
+  saveSprintSettings(settings);
+
+  closeSprintSettings();
+
+  // Re-process sprint transitions with new settings
+  processSprintTransitions();
+  renderTaskBoard();
+
+  const durationLabel = days === 7 ? '1 week' : days === 14 ? '2 weeks' : days === 21 ? '3 weeks' : days === 28 ? '4 weeks' : `${days} days`;
+  const changes = [];
+  if (oldDays !== days) changes.push(`duration → ${durationLabel}`);
+  if (oldOffset !== newOffset) changes.push(`sprint number → #${desiredNum}`);
+
+  if (changes.length > 0) {
+    logActivity('Sprint Settings', `Settings updated: ${changes.join(', ')}`);
+    showToast(`Sprint settings saved`, 'success');
+  } else {
+    showToast('Sprint settings saved', 'info');
+  }
+}
+
+// ── Pause / Resume Sprint ───────────────────────────────────
+
+function pauseSprint() {
+  const sprint = getSprintInfo();
+  if (!sprint.isActive) return;
+
+  const settings = getSprintSettings();
+  settings.paused = true;
+  settings.pausedAt = new Date().toISOString();
+  saveSprintSettings(settings);
+
+  logActivity('Sprint Paused', `"${sprint.name}" paused with ${sprint.daysRemaining} day${sprint.daysRemaining !== 1 ? 's' : ''} remaining`);
+  showToast(`${sprint.name} paused`, 'warning');
+  renderTaskBoard();
+}
+
+function resumeSprint() {
+  const settings = getSprintSettings();
+  if (!settings.paused) return;
+
+  const sprint = getSprintInfo();
+  settings.paused = false;
+  settings.pausedAt = null;
+  saveSprintSettings(settings);
+
+  // Re-process transitions in case sprint boundaries changed while paused
+  processSprintTransitions();
+
+  logActivity('Sprint Resumed', `"${sprint.name}" resumed`);
+  showToast(`${sprint.name} resumed`, 'success');
+  renderTaskBoard();
+}
+
+// ── Delete / End Current Sprint Options ──────────────────────
+
+let currentEndSprintOptions = {
+  archiveDone: true,
+  moveToBacklog: true,
+  generateReport: true,
+};
+
+function deleteCurrentSprint() {
+  openEndSprintModal();
+}
+
+function openEndSprintModal() {
+  const sprint = getSprintInfo();
+  if (!sprint.isActive) return;
+
+  const settings = getSprintSettings();
+  currentEndSprintOptions = {
+    archiveDone: settings.archiveDone !== false,
+    moveToBacklog: settings.moveToBacklog !== false,
+    generateReport: settings.generateReport !== false,
+  };
+
+  const titleEl = document.getElementById('end-sprint-title');
+  if (titleEl) titleEl.textContent = `End ${sprint.name}`;
+
+  renderEndSprintOptionsUI();
+
+  const modal = document.getElementById('end-sprint-modal');
+  if (modal) modal.classList.remove('hidden');
+}
+
+function closeEndSprintModal() {
+  const modal = document.getElementById('end-sprint-modal');
+  if (modal) modal.classList.add('hidden');
+}
+
+function setEndSprintOption(key, value) {
+  currentEndSprintOptions[key] = value;
+  renderEndSprintOptionsUI();
+}
+
+function renderEndSprintOptionsUI() {
+  const keys = [
+    { key: 'archiveDone', yesId: 'end-opt-archive-yes', noId: 'end-opt-archive-no' },
+    { key: 'moveToBacklog', yesId: 'end-opt-backlog-yes', noId: 'end-opt-backlog-no' },
+    { key: 'generateReport', yesId: 'end-opt-report-yes', noId: 'end-opt-report-no' },
+  ];
+
+  keys.forEach(({ key, yesId, noId }) => {
+    const yesBtn = document.getElementById(yesId);
+    const noBtn = document.getElementById(noId);
+    if (!yesBtn || !noBtn) return;
+
+    if (currentEndSprintOptions[key]) {
+      yesBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer end-opt-active-yes';
+      noBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer end-opt-inactive';
+    } else {
+      yesBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer end-opt-inactive';
+      noBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer end-opt-active-no';
+    }
+  });
+}
+
+function confirmEndSprint() {
+  closeEndSprintModal();
+  executeEndSprint(currentEndSprintOptions);
+}
+
+function executeEndSprint(options) {
+  const sprint = getSprintInfo();
+  if (!sprint.isActive) return;
+
+  const data = getData();
+  const now = new Date();
+
+  // Find the active sprint record
+  const activeSprint = data.sprints.find(s => s.status === 'active');
+
+  let completed = 0;
+  let carriedForward = 0;
+  const total = data.tasks.length;
+
+  if (activeSprint) {
+    if (options.generateReport) {
+      activeSprint.taskSnapshot = data.tasks.map(t => ({
+        title: t.title,
+        description: t.description || '',
+        priority: t.priority,
+        status: t.status,
+        createdAt: t.createdAt,
+      }));
+    }
+
+    data.tasks.forEach(task => {
+      if (task.status === 'todo' || task.status === 'inprogress') {
+        if (options.moveToBacklog) {
+          task.status = 'backlog';
+          task.updatedAt = now.toISOString();
+          carriedForward++;
+        }
+      } else if (task.status === 'done') {
+        completed++;
+      }
+    });
+
+    const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+    activeSprint.status = 'completed';
+    activeSprint.endDate = now.toISOString();
+    activeSprint.totalTasks = total;
+    activeSprint.completedTasks = completed;
+    activeSprint.carriedForward = options.moveToBacklog ? carriedForward : 0;
+    activeSprint.completionPercentage = pct;
+
+    // Remove done tasks if requested
+    if (options.archiveDone) {
+      data.tasks = data.tasks.filter(t => t.status !== 'done');
+    }
+
+    // Remove report entry if requested No
+    if (!options.generateReport) {
+      data.sprints = data.sprints.filter(s => s.id !== activeSprint.id);
+    }
+
+    const choicesSummary = [
+      `Archive Done: ${options.archiveDone ? 'Yes' : 'No'}`,
+      `Move to Backlog: ${options.moveToBacklog ? 'Yes' : 'No'}`,
+      `Generate Report: ${options.generateReport ? 'Yes' : 'No'}`,
+    ];
+
+    logActivity('Sprint Deleted', `"${sprint.name}" ended manually (${choicesSummary.join(', ')})`);
+  }
+
+  saveDataImmediate(data);
+
+  // Unpause if paused
+  const settings = getSprintSettings();
+  if (settings.paused) {
+    settings.paused = false;
+    settings.pausedAt = null;
+    saveSprintSettings(settings);
+  }
+
+  // Re-process to create next sprint
+  processSprintTransitions();
+  renderTaskBoard();
+
+  showToast(`${sprint.name} ended`, 'info');
 }
 
 // ── Helpers ─────────────────────────────────────────────────

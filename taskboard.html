@@ -223,6 +223,204 @@
   </div>
 
 
+  <!-- ══════════════════ Sprint Settings Modal ══════════════════ -->
+  <div id="sprint-settings-modal" class="hidden fixed inset-0 bg-black/40 backdrop-blur-sm z-[100] flex items-center justify-center p-4 modal-overlay">
+    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl max-w-md w-full modal-content">
+      <div class="flex items-center justify-between px-6 pt-6 pb-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center">
+            <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+          </div>
+          <h2 class="text-lg font-bold text-gray-900 dark:text-white">Sprint Settings</h2>
+        </div>
+        <button onclick="closeSprintSettings()" class="p-1.5 rounded-lg text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors cursor-pointer">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="px-6 pb-6">
+        <!-- Duration Selection -->
+        <div class="mt-4">
+          <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+            <i class="bi bi-clock-history mr-1"></i>Sprint Duration
+          </label>
+          <div class="grid grid-cols-4 gap-2 mb-3">
+            <button onclick="selectDurationPreset(7)" data-days="7" class="sprint-preset-btn px-3 py-2.5 rounded-xl text-xs font-bold border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-gray-600 dark:text-gray-400 hover:border-blue-400 dark:hover:border-blue-500 transition-all cursor-pointer">
+              <div class="text-sm">1</div>
+              <div class="text-[10px] opacity-70">week</div>
+            </button>
+            <button onclick="selectDurationPreset(14)" data-days="14" class="sprint-preset-btn px-3 py-2.5 rounded-xl text-xs font-bold border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-gray-600 dark:text-gray-400 hover:border-blue-400 dark:hover:border-blue-500 transition-all cursor-pointer">
+              <div class="text-sm">2</div>
+              <div class="text-[10px] opacity-70">weeks</div>
+            </button>
+            <button onclick="selectDurationPreset(21)" data-days="21" class="sprint-preset-btn px-3 py-2.5 rounded-xl text-xs font-bold border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-gray-600 dark:text-gray-400 hover:border-blue-400 dark:hover:border-blue-500 transition-all cursor-pointer">
+              <div class="text-sm">3</div>
+              <div class="text-[10px] opacity-70">weeks</div>
+            </button>
+            <button onclick="selectDurationPreset(28)" data-days="28" class="sprint-preset-btn px-3 py-2.5 rounded-xl text-xs font-bold border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-gray-600 dark:text-gray-400 hover:border-blue-400 dark:hover:border-blue-500 transition-all cursor-pointer">
+              <div class="text-sm">4</div>
+              <div class="text-[10px] opacity-70">weeks</div>
+            </button>
+          </div>
+          <!-- Custom Days -->
+          <div class="flex items-center gap-3">
+            <label class="text-xs font-semibold text-gray-500 dark:text-gray-400 whitespace-nowrap">Custom days:</label>
+            <input type="number" id="sprint-custom-days" min="1" max="60" value="14" oninput="onCustomDaysInput()" class="form-input w-20 px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white text-sm font-bold text-center outline-none">
+            <span class="text-xs text-gray-400 dark:text-gray-500">days per sprint (1–60)</span>
+          </div>
+        </div>
+
+        <!-- Divider -->
+        <div class="h-px bg-gray-200 dark:bg-gray-700 my-4"></div>
+
+        <!-- Sprint Number -->
+        <div>
+          <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+            <i class="bi bi-hash mr-1"></i>Sprint Number
+          </label>
+          <div class="flex items-center gap-3">
+            <label class="text-xs font-semibold text-gray-500 dark:text-gray-400 whitespace-nowrap">Current sprint:</label>
+            <input type="number" id="sprint-number-input" min="1" value="1" oninput="updateSprintSettingsPreview(parseInt(document.getElementById('sprint-custom-days').value)||14)" class="form-input w-20 px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white text-sm font-bold text-center outline-none">
+            <span class="text-xs text-gray-400 dark:text-gray-500">set any sprint number</span>
+          </div>
+        </div>
+
+        <!-- Divider -->
+        <div class="h-px bg-gray-200 dark:bg-gray-700 my-4"></div>
+
+        <!-- Default End Sprint Options -->
+        <div>
+          <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+            <i class="bi bi-sliders mr-1"></i>End Sprint Defaults
+          </label>
+          <div class="space-y-2">
+            <div class="flex items-center justify-between bg-gray-50 dark:bg-gray-900 p-2.5 rounded-xl border border-gray-200 dark:border-gray-800">
+              <span class="text-xs font-semibold text-gray-700 dark:text-gray-300">Archive completed (Done) tasks</span>
+              <div class="inline-flex p-0.5 bg-gray-200 dark:bg-gray-800 rounded-lg">
+                <button type="button" id="setting-archive-yes" onclick="setSprintSettingDefault('archiveDone', true)" class="px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer">Yes</button>
+                <button type="button" id="setting-archive-no" onclick="setSprintSettingDefault('archiveDone', false)" class="px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer">No</button>
+              </div>
+            </div>
+            <div class="flex items-center justify-between bg-gray-50 dark:bg-gray-900 p-2.5 rounded-xl border border-gray-200 dark:border-gray-800">
+              <span class="text-xs font-semibold text-gray-700 dark:text-gray-300">Move remaining tasks to Backlog</span>
+              <div class="inline-flex p-0.5 bg-gray-200 dark:bg-gray-800 rounded-lg">
+                <button type="button" id="setting-backlog-yes" onclick="setSprintSettingDefault('moveToBacklog', true)" class="px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer">Yes</button>
+                <button type="button" id="setting-backlog-no" onclick="setSprintSettingDefault('moveToBacklog', false)" class="px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer">No</button>
+              </div>
+            </div>
+            <div class="flex items-center justify-between bg-gray-50 dark:bg-gray-900 p-2.5 rounded-xl border border-gray-200 dark:border-gray-800">
+              <span class="text-xs font-semibold text-gray-700 dark:text-gray-300">Generate sprint report in Archive</span>
+              <div class="inline-flex p-0.5 bg-gray-200 dark:bg-gray-800 rounded-lg">
+                <button type="button" id="setting-report-yes" onclick="setSprintSettingDefault('generateReport', true)" class="px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer">Yes</button>
+                <button type="button" id="setting-report-no" onclick="setSprintSettingDefault('generateReport', false)" class="px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer">No</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Preview Panel -->
+        <div class="mt-5">
+          <label class="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">
+            <i class="bi bi-eye mr-1"></i>Preview
+          </label>
+          <div id="sprint-settings-preview" class="border border-gray-200 dark:border-gray-700 rounded-xl p-3">
+            <!-- Filled dynamically -->
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex justify-end gap-3 mt-6">
+          <button type="button" onclick="closeSprintSettings()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors cursor-pointer">Cancel</button>
+          <button type="button" onclick="saveSprintSettingsFromModal()" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-sm shadow-blue-500/25 transition-all cursor-pointer">
+            <i class="bi bi-check-lg mr-1"></i>Save Settings
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- End Sprint Options Modal -->
+  <div id="end-sprint-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm hidden animate-fadeIn">
+    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 w-full max-w-lg overflow-hidden transition-all transform scale-100">
+      <!-- Modal Header -->
+      <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between bg-gradient-to-r from-red-50 to-amber-50 dark:from-red-950/20 dark:to-amber-950/20">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-red-500 to-amber-600 flex items-center justify-center shadow-sm">
+            <i class="bi bi-flag-fill text-white text-lg"></i>
+          </div>
+          <div>
+            <h2 class="text-lg font-bold text-gray-900 dark:text-white" id="end-sprint-title">End Current Sprint</h2>
+            <p class="text-xs text-gray-500 dark:text-gray-400">Select Yes or No for each action upon ending this sprint.</p>
+          </div>
+        </div>
+        <button onclick="closeEndSprintModal()" class="p-1.5 rounded-lg text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors cursor-pointer">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-6 space-y-4">
+        <!-- Action 1: Archive Done Tasks -->
+        <div class="bg-gray-50 dark:bg-gray-900 border border-gray-200/80 dark:border-gray-700/80 rounded-2xl p-4 flex items-center justify-between gap-4">
+          <div class="flex items-start gap-3">
+            <div class="w-9 h-9 rounded-xl bg-purple-100 dark:bg-purple-900/40 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 mt-0.5">
+              <i class="bi bi-archive-fill text-base"></i>
+            </div>
+            <div>
+              <h4 class="text-sm font-bold text-gray-900 dark:text-white">Archive completed (Done) tasks</h4>
+              <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">Remove completed tasks from active board and store in history snapshot.</p>
+            </div>
+          </div>
+          <div class="inline-flex p-1 bg-gray-200 dark:bg-gray-800 rounded-xl shrink-0">
+            <button type="button" id="end-opt-archive-yes" onclick="setEndSprintOption('archiveDone', true)" class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer">Yes</button>
+            <button type="button" id="end-opt-archive-no" onclick="setEndSprintOption('archiveDone', false)" class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer">No</button>
+          </div>
+        </div>
+
+        <!-- Action 2: Move Remaining to Backlog -->
+        <div class="bg-gray-50 dark:bg-gray-900 border border-gray-200/80 dark:border-gray-700/80 rounded-2xl p-4 flex items-center justify-between gap-4">
+          <div class="flex items-start gap-3">
+            <div class="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 mt-0.5">
+              <i class="bi bi-arrow-return-left text-base"></i>
+            </div>
+            <div>
+              <h4 class="text-sm font-bold text-gray-900 dark:text-white">Move remaining tasks to Backlog</h4>
+              <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">Move unfinished tasks in To-Do and In Progress back to Backlog.</p>
+            </div>
+          </div>
+          <div class="inline-flex p-1 bg-gray-200 dark:bg-gray-800 rounded-xl shrink-0">
+            <button type="button" id="end-opt-backlog-yes" onclick="setEndSprintOption('moveToBacklog', true)" class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer">Yes</button>
+            <button type="button" id="end-opt-backlog-no" onclick="setEndSprintOption('moveToBacklog', false)" class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer">No</button>
+          </div>
+        </div>
+
+        <!-- Action 3: Generate Sprint Report -->
+        <div class="bg-gray-50 dark:bg-gray-900 border border-gray-200/80 dark:border-gray-700/80 rounded-2xl p-4 flex items-center justify-between gap-4">
+          <div class="flex items-start gap-3">
+            <div class="w-9 h-9 rounded-xl bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 mt-0.5">
+              <i class="bi bi-file-earmark-bar-graph-fill text-base"></i>
+            </div>
+            <div>
+              <h4 class="text-sm font-bold text-gray-900 dark:text-white">Generate sprint report in Archive</h4>
+              <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">Save completion stats, task metrics, and PDF report to Archive history.</p>
+            </div>
+          </div>
+          <div class="inline-flex p-1 bg-gray-200 dark:bg-gray-800 rounded-xl shrink-0">
+            <button type="button" id="end-opt-report-yes" onclick="setEndSprintOption('generateReport', true)" class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer">Yes</button>
+            <button type="button" id="end-opt-report-no" onclick="setEndSprintOption('generateReport', false)" class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer">No</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-6 py-4 bg-gray-50 dark:bg-gray-900/50 border-t border-gray-200 dark:border-gray-700 flex justify-end gap-3">
+        <button type="button" onclick="closeEndSprintModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors cursor-pointer">Cancel</button>
+        <button type="button" onclick="confirmEndSprint()" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-700 hover:to-amber-700 shadow-sm shadow-red-500/25 transition-all cursor-pointer flex items-center gap-1.5">
+          <i class="bi bi-check-circle-fill"></i>Confirm & End Sprint
+        </button>
+      </div>
+    </div>
+  </div>
+
 
   <script src="app.js"></script>
   <script src="taskboard.js"></script>

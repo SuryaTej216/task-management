@@ -124,8 +124,20 @@ function renderQuickStats(data, counts) {
   }
   statsEl.classList.remove('hidden');
 
+  // Compute current sprint info using settings
+  const settings = getSprintSettings();
+  const origin = new Date(settings.originDate + 'T00:00:00');
+  const durationMs = settings.durationDays * 24 * 60 * 60 * 1000;
+  const now = new Date();
+  const diffMs = now.getTime() - origin.getTime();
+  let sprintLabel = 'None';
+  if (diffMs >= 0) {
+    const sprintNumber = Math.floor(diffMs / durationMs) + 1;
+    sprintLabel = `Sprint #${sprintNumber}`;
+  }
+
   const activeSprint = data.sprints.find(s => s.status === 'active');
-  document.getElementById('qs-sprint').textContent = activeSprint ? activeSprint.name : 'None';
+  document.getElementById('qs-sprint').textContent = activeSprint ? sprintLabel : 'None';
 
   const completionPct = total > 0 ? Math.round((counts.done / total) * 100) : 0;
   document.getElementById('qs-completion').textContent = `${completionPct}%`;

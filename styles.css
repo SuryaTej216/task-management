@@ -136,6 +136,137 @@
 /* ── Sprint Active Pulse ───────────────────────────────────── */
 .sprint-active { animation: pulseSoft 2.5s infinite; }
 
+/* ── Sprint Number Badge ──────────────────────────────────── */
+.sprint-number-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #3b82f6, #6366f1);
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 2px 10px;
+  border-radius: 999px;
+  letter-spacing: 0.04em;
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+  transition: transform 0.2s var(--ease-spring), box-shadow 0.2s ease;
+}
+.sprint-number-badge:hover {
+  transform: scale(1.08);
+  box-shadow: 0 4px 14px rgba(59, 130, 246, 0.4);
+}
+
+.sprint-number-badge-lg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #3b82f6, #6366f1);
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 800;
+  padding: 6px 14px;
+  border-radius: 14px;
+  letter-spacing: 0.04em;
+  box-shadow: 0 4px 14px rgba(59, 130, 246, 0.3);
+  min-width: 48px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+/* ── Sprint Settings Gear ─────────────────────────────────── */
+@keyframes gearSpin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(120deg); }
+}
+.sprint-settings-btn {
+  transition: all 0.2s ease;
+}
+.sprint-settings-btn:hover svg {
+  animation: gearSpin 0.4s var(--ease-spring);
+}
+
+/* ── Sprint Preset Buttons ────────────────────────────────── */
+.sprint-preset-btn {
+  transition: all 0.2s ease;
+  text-align: center;
+}
+.sprint-preset-btn:hover {
+  transform: translateY(-1px);
+}
+.sprint-preset-active {
+  border-color: #3b82f6 !important;
+  background: linear-gradient(135deg, rgba(59,130,246,0.08), rgba(99,102,241,0.08)) !important;
+  color: #3b82f6 !important;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
+}
+.dark .sprint-preset-active {
+  background: linear-gradient(135deg, rgba(59,130,246,0.2), rgba(99,102,241,0.2)) !important;
+  color: #93c5fd !important;
+  border-color: #60a5fa !important;
+}
+
+/* ── Sprint Paused Badge ──────────────────────────────────── */
+.sprint-paused-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.35);
+  animation: pulseSoft 2s infinite;
+}
+
+/* ── Sprint Action Buttons ────────────────────────────────── */
+.sprint-action-btn {
+  transition: all 0.2s var(--ease-smooth);
+}
+.sprint-action-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+}
+
+/* ── End Sprint Yes/No Toggle Buttons ─────────────────────── */
+.end-opt-active-yes {
+  background-color: #ffffff !important;
+  color: #059669 !important;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06) !important;
+  border: 1px solid rgba(16, 185, 129, 0.3) !important;
+}
+.dark .end-opt-active-yes {
+  background-color: #1f2937 !important;
+  color: #34d399 !important;
+  border-color: rgba(52, 211, 153, 0.3) !important;
+}
+
+.end-opt-active-no {
+  background-color: #ffffff !important;
+  color: #dc2626 !important;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06) !important;
+  border: 1px solid rgba(239, 68, 68, 0.3) !important;
+}
+.dark .end-opt-active-no {
+  background-color: #1f2937 !important;
+  color: #f87171 !important;
+  border-color: rgba(248, 113, 113, 0.3) !important;
+}
+
+.end-opt-inactive {
+  background-color: transparent !important;
+  color: #6b7280 !important;
+  border: 1px solid transparent !important;
+  box-shadow: none !important;
+}
+.dark .end-opt-inactive {
+  color: #9ca3af !important;
+}
+.dark .sprint-action-btn:hover {
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+}
+
 /* ── Column Counter Circle ─────────────────────────────────── */
 .column-count {
   min-width: 24px;
