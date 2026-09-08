@@ -223,23 +223,46 @@
   </div>
 
 
-  <!-- ══════════════════ Sprint Settings Modal ══════════════════ -->
+  <!-- ══════════════════ Sprint Settings Wizard Modal ══════════════════ -->
   <div id="sprint-settings-modal" class="hidden fixed inset-0 bg-black/40 backdrop-blur-sm z-[100] flex items-center justify-center p-4 modal-overlay">
-    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl max-w-md w-full modal-content">
-      <div class="flex items-center justify-between px-6 pt-6 pb-2">
+    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl max-w-md w-full modal-content overflow-hidden">
+      <!-- Wizard Header -->
+      <div class="flex items-center justify-between px-6 pt-5 pb-1">
         <div class="flex items-center gap-2.5">
           <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center">
             <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
           </div>
-          <h2 class="text-lg font-bold text-gray-900 dark:text-white">Sprint Settings</h2>
+          <div>
+            <h2 class="text-lg font-bold text-gray-900 dark:text-white">Sprint Settings</h2>
+            <p id="wizard-step-title" class="text-[11px] text-gray-400 dark:text-gray-500 font-medium">Step 1 of 3 — Duration</p>
+          </div>
         </div>
         <button onclick="closeSprintSettings()" class="p-1.5 rounded-lg text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors cursor-pointer">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
-      <div class="px-6 pb-6">
-        <!-- Duration Selection -->
-        <div class="mt-4">
+
+      <!-- Step Indicator -->
+      <div class="wizard-steps">
+        <div class="flex flex-col items-center">
+          <div id="wizard-dot-1" class="wizard-step-dot active">1</div>
+          <span id="wizard-label-1" class="wizard-step-label active">Duration</span>
+        </div>
+        <div id="wizard-line-1" class="wizard-step-line"></div>
+        <div class="flex flex-col items-center">
+          <div id="wizard-dot-2" class="wizard-step-dot">2</div>
+          <span id="wizard-label-2" class="wizard-step-label">Config</span>
+        </div>
+        <div id="wizard-line-2" class="wizard-step-line"></div>
+        <div class="flex flex-col items-center">
+          <div id="wizard-dot-3" class="wizard-step-dot">3</div>
+          <span id="wizard-label-3" class="wizard-step-label">Actions</span>
+        </div>
+      </div>
+
+      <!-- ── Step 1: Sprint Duration ── -->
+      <div id="wizard-step-1" class="wizard-panel active">
+        <div class="px-6 pb-2 pt-3">
           <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
             <i class="bi bi-clock-history mr-1"></i>Sprint Duration
           </label>
@@ -267,70 +290,125 @@
             <input type="number" id="sprint-custom-days" min="1" max="60" value="14" oninput="onCustomDaysInput()" class="form-input w-20 px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white text-sm font-bold text-center outline-none">
             <span class="text-xs text-gray-400 dark:text-gray-500">days per sprint (1–60)</span>
           </div>
-        </div>
 
-        <!-- Divider -->
-        <div class="h-px bg-gray-200 dark:bg-gray-700 my-4"></div>
-
-        <!-- Sprint Number -->
-        <div>
-          <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-            <i class="bi bi-hash mr-1"></i>Sprint Number
-          </label>
-          <div class="flex items-center gap-3">
-            <label class="text-xs font-semibold text-gray-500 dark:text-gray-400 whitespace-nowrap">Current sprint:</label>
-            <input type="number" id="sprint-number-input" min="1" value="1" oninput="updateSprintSettingsPreview(parseInt(document.getElementById('sprint-custom-days').value)||14)" class="form-input w-20 px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white text-sm font-bold text-center outline-none">
-            <span class="text-xs text-gray-400 dark:text-gray-500">set any sprint number</span>
-          </div>
-        </div>
-
-        <!-- Divider -->
-        <div class="h-px bg-gray-200 dark:bg-gray-700 my-4"></div>
-
-        <!-- Default End Sprint Options -->
-        <div>
-          <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-            <i class="bi bi-sliders mr-1"></i>End Sprint Defaults
-          </label>
-          <div class="space-y-2">
-            <div class="flex items-center justify-between bg-gray-50 dark:bg-gray-900 p-2.5 rounded-xl border border-gray-200 dark:border-gray-800">
-              <span class="text-xs font-semibold text-gray-700 dark:text-gray-300">Archive completed (Done) tasks</span>
-              <div class="inline-flex p-0.5 bg-gray-200 dark:bg-gray-800 rounded-lg">
-                <button type="button" id="setting-archive-yes" onclick="setSprintSettingDefault('archiveDone', true)" class="px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer">Yes</button>
-                <button type="button" id="setting-archive-no" onclick="setSprintSettingDefault('archiveDone', false)" class="px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer">No</button>
-              </div>
-            </div>
-            <div class="flex items-center justify-between bg-gray-50 dark:bg-gray-900 p-2.5 rounded-xl border border-gray-200 dark:border-gray-800">
-              <span class="text-xs font-semibold text-gray-700 dark:text-gray-300">Move remaining tasks to Backlog</span>
-              <div class="inline-flex p-0.5 bg-gray-200 dark:bg-gray-800 rounded-lg">
-                <button type="button" id="setting-backlog-yes" onclick="setSprintSettingDefault('moveToBacklog', true)" class="px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer">Yes</button>
-                <button type="button" id="setting-backlog-no" onclick="setSprintSettingDefault('moveToBacklog', false)" class="px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer">No</button>
-              </div>
-            </div>
-            <div class="flex items-center justify-between bg-gray-50 dark:bg-gray-900 p-2.5 rounded-xl border border-gray-200 dark:border-gray-800">
-              <span class="text-xs font-semibold text-gray-700 dark:text-gray-300">Generate sprint report in Archive</span>
-              <div class="inline-flex p-0.5 bg-gray-200 dark:bg-gray-800 rounded-lg">
-                <button type="button" id="setting-report-yes" onclick="setSprintSettingDefault('generateReport', true)" class="px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer">Yes</button>
-                <button type="button" id="setting-report-no" onclick="setSprintSettingDefault('generateReport', false)" class="px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer">No</button>
-              </div>
+          <!-- Preview Panel for Step 1 -->
+          <div class="mt-4">
+            <label class="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">
+              <i class="bi bi-eye mr-1"></i>Preview
+            </label>
+            <div id="sprint-settings-preview" class="border border-gray-200 dark:border-gray-700 rounded-xl p-3">
+              <!-- Filled dynamically -->
             </div>
           </div>
         </div>
+      </div>
 
-        <!-- Preview Panel -->
-        <div class="mt-5">
-          <label class="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">
-            <i class="bi bi-eye mr-1"></i>Preview
-          </label>
-          <div id="sprint-settings-preview" class="border border-gray-200 dark:border-gray-700 rounded-xl p-3">
-            <!-- Filled dynamically -->
+      <!-- ── Step 2: Sprint Configuration ── -->
+      <div id="wizard-step-2" class="wizard-panel">
+        <div class="px-6 pb-2 pt-3 space-y-4">
+          <!-- Sprint Number -->
+          <div>
+            <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+              <i class="bi bi-hash mr-1"></i>Sprint Number
+            </label>
+            <div class="flex items-center gap-3">
+              <label class="text-xs font-semibold text-gray-500 dark:text-gray-400 whitespace-nowrap">Current sprint:</label>
+              <input type="number" id="sprint-number-input" min="1" value="1" class="form-input w-20 px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white text-sm font-bold text-center outline-none">
+              <span class="text-xs text-gray-400 dark:text-gray-500">set any sprint number</span>
+            </div>
+          </div>
+
+          <!-- Divider -->
+          <div class="h-px bg-gray-200 dark:bg-gray-700"></div>
+
+          <!-- Date Altering -->
+          <div>
+            <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+              <i class="bi bi-calendar-range mr-1"></i>Sprint Dates
+            </label>
+            <p class="text-[11px] text-gray-400 dark:text-gray-500 mb-3">Manually adjust the current sprint's start and end dates.</p>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-semibold text-gray-500 dark:text-gray-400 mb-1.5 uppercase tracking-wider">Start Date</label>
+                <input type="date" id="sprint-start-date" onchange="onSprintDateChange()" class="form-input w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white text-sm font-semibold outline-none">
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-gray-500 dark:text-gray-400 mb-1.5 uppercase tracking-wider">End Date</label>
+                <input type="date" id="sprint-end-date" onchange="onSprintDateChange()" class="form-input w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white text-sm font-semibold outline-none">
+              </div>
+            </div>
+            <p id="sprint-date-info" class="text-[11px] text-gray-400 dark:text-gray-500 mt-2 italic"></p>
           </div>
         </div>
+      </div>
 
-        <!-- Actions -->
-        <div class="flex justify-end gap-3 mt-6">
+      <!-- ── Step 3: Sprint Actions ── -->
+      <div id="wizard-step-3" class="wizard-panel">
+        <div class="px-6 pb-2 pt-3 space-y-4">
+          <!-- End Sprint Defaults -->
+          <div>
+            <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+              <i class="bi bi-sliders mr-1"></i>End Sprint Defaults
+            </label>
+            <div class="space-y-2">
+              <div class="flex items-center justify-between bg-gray-50 dark:bg-gray-900 p-2.5 rounded-xl border border-gray-200 dark:border-gray-800">
+                <span class="text-xs font-semibold text-gray-700 dark:text-gray-300">Archive completed (Done) tasks</span>
+                <div class="inline-flex p-0.5 bg-gray-200 dark:bg-gray-800 rounded-lg">
+                  <button type="button" id="setting-archive-yes" onclick="setSprintSettingDefault('archiveDone', true)" class="px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer">Yes</button>
+                  <button type="button" id="setting-archive-no" onclick="setSprintSettingDefault('archiveDone', false)" class="px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer">No</button>
+                </div>
+              </div>
+              <div class="flex items-center justify-between bg-gray-50 dark:bg-gray-900 p-2.5 rounded-xl border border-gray-200 dark:border-gray-800">
+                <span class="text-xs font-semibold text-gray-700 dark:text-gray-300">Move remaining tasks to Backlog</span>
+                <div class="inline-flex p-0.5 bg-gray-200 dark:bg-gray-800 rounded-lg">
+                  <button type="button" id="setting-backlog-yes" onclick="setSprintSettingDefault('moveToBacklog', true)" class="px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer">Yes</button>
+                  <button type="button" id="setting-backlog-no" onclick="setSprintSettingDefault('moveToBacklog', false)" class="px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer">No</button>
+                </div>
+              </div>
+              <div class="flex items-center justify-between bg-gray-50 dark:bg-gray-900 p-2.5 rounded-xl border border-gray-200 dark:border-gray-800">
+                <span class="text-xs font-semibold text-gray-700 dark:text-gray-300">Generate sprint report in Archive</span>
+                <div class="inline-flex p-0.5 bg-gray-200 dark:bg-gray-800 rounded-lg">
+                  <button type="button" id="setting-report-yes" onclick="setSprintSettingDefault('generateReport', true)" class="px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer">Yes</button>
+                  <button type="button" id="setting-report-no" onclick="setSprintSettingDefault('generateReport', false)" class="px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer">No</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Divider -->
+          <div class="h-px bg-gray-200 dark:bg-gray-700"></div>
+
+          <!-- Sprint Controls: Pause & End -->
+          <div>
+            <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+              <i class="bi bi-lightning-charge mr-1"></i>Sprint Controls
+            </label>
+            <div class="grid grid-cols-2 gap-3">
+              <button type="button" id="wizard-pause-btn" onclick="wizardPauseSprint()" class="wizard-danger-btn flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-bold border-2 border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 cursor-pointer">
+                <i class="bi bi-pause-circle-fill text-base"></i>
+                <span>Pause Sprint</span>
+              </button>
+              <button type="button" onclick="wizardEndSprint()" class="wizard-danger-btn flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-bold border-2 border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 cursor-pointer">
+                <i class="bi bi-stop-circle-fill text-base"></i>
+                <span>End Sprint</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Wizard Footer Navigation -->
+      <div class="px-6 py-4 bg-gray-50 dark:bg-gray-900/50 border-t border-gray-200 dark:border-gray-700 flex items-center justify-between mt-3">
+        <button type="button" id="wizard-back-btn" onclick="prevWizardStep()" class="hidden px-4 py-2.5 rounded-xl text-sm font-semibold text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors cursor-pointer flex items-center gap-1.5">
+          <i class="bi bi-arrow-left"></i>Back
+        </button>
+        <div id="wizard-back-spacer"></div>
+        <div class="flex items-center gap-3">
           <button type="button" onclick="closeSprintSettings()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors cursor-pointer">Cancel</button>
-          <button type="button" onclick="saveSprintSettingsFromModal()" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-sm shadow-blue-500/25 transition-all cursor-pointer">
+          <button type="button" id="wizard-next-btn" onclick="nextWizardStep()" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-sm shadow-blue-500/25 transition-all cursor-pointer flex items-center gap-1.5">
+            Next<i class="bi bi-arrow-right"></i>
+          </button>
+          <button type="button" id="wizard-save-btn" onclick="saveSprintSettingsFromModal()" class="hidden px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-sm shadow-blue-500/25 transition-all cursor-pointer flex items-center gap-1.5">
             <i class="bi bi-check-lg mr-1"></i>Save Settings
           </button>
         </div>

@@ -541,14 +541,6 @@ function renderSprintIndicator() {
     return;
   }
 
-  // Pause/Resume button
-  const pauseBtn = settings.paused
-    ? `<button onclick="resumeSprint()" class="sprint-action-btn inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/20 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 border border-emerald-200 dark:border-emerald-800 transition-all cursor-pointer" title="Resume Sprint"><i class="bi bi-play-fill"></i>Resume</button>`
-    : `<button onclick="pauseSprint()" class="sprint-action-btn inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 hover:bg-amber-100 dark:hover:bg-amber-900/40 border border-amber-200 dark:border-amber-800 transition-all cursor-pointer" title="Pause Sprint"><i class="bi bi-pause-fill"></i>Pause</button>`;
-
-  // Delete button
-  const deleteBtn = `<button onclick="deleteCurrentSprint()" class="sprint-action-btn inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 hover:bg-red-100 dark:hover:bg-red-900/40 border border-red-200 dark:border-red-800 transition-all cursor-pointer" title="Delete Sprint"><i class="bi bi-trash3-fill"></i>End</button>`;
-
   // Paused state badge
   const pausedBadge = settings.paused
     ? `<span class="sprint-paused-badge"><i class="bi bi-pause-circle-fill mr-0.5"></i>PAUSED</span>`
@@ -578,14 +570,16 @@ function renderSprintIndicator() {
       <span class="text-gray-400">•</span>
       <span class="text-xs text-gray-400">${durationLabel} sprints</span>
       <span class="inline-flex items-center gap-1 ml-1">
-        ${pauseBtn}
-        ${deleteBtn}
         ${gearBtn}
       </span>
     </span>`;
 }
 
-// ── Sprint Settings Modal ───────────────────────────────────
+// ── Sprint Settings Wizard ──────────────────────────────────
+
+let wizardCurrentStep = 1;
+const WIZARD_TOTAL_STEPS = 3;
+const WIZARD_STEP_TITLES = ['Duration', 'Config', 'Actions'];
 
 let currentSprintSettingDefaults = {
   archiveDone: true,
@@ -604,20 +598,22 @@ function openSprintSettings() {
     generateReport: settings.generateReport !== false,
   };
 
-  // Set the custom days input
+  // Step 1: Duration
   document.getElementById('sprint-custom-days').value = settings.durationDays;
-
-  // Set sprint number input
-  document.getElementById('sprint-number-input').value = sprint.number;
-
-  // Highlight the active preset button
   updateDurationPresetUI(settings.durationDays);
-
-  // Render Yes/No default toggle buttons
-  renderSprintSettingDefaultsUI();
-
-  // Update the info panel
   updateSprintSettingsPreview(settings.durationDays);
+
+  // Step 2: Sprint Number & Dates
+  document.getElementById('sprint-number-input').value = sprint.number;
+  populateSprintDates();
+
+  // Step 3: Defaults & Controls
+  renderSprintSettingDefaultsUI();
+  updateWizardPauseButton();
+
+  // Reset to step 1
+  wizardCurrentStep = 1;
+  updateWizardUI();
 
   modal.classList.remove('hidden');
 }
@@ -625,6 +621,89 @@ function openSprintSettings() {
 function closeSprintSettings() {
   document.getElementById('sprint-settings-modal').classList.add('hidden');
 }
+
+// ── Wizard Navigation ───────────────────────────────────────
+
+function nextWizardStep() {
+  if (wizardCurrentStep >= WIZARD_TOTAL_STEPS) return;
+  wizardCurrentStep++;
+  updateWizardUI('right');
+}
+
+function prevWizardStep() {
+  if (wizardCurrentStep <= 1) return;
+  wizardCurrentStep--;
+  updateWizardUI('left');
+}
+
+function updateWizardUI(direction) {
+  // Update step title
+  const titleEl = document.getElementById('wizard-step-title');
+  if (titleEl) titleEl.textContent = `Step ${wizardCurrentStep} of ${WIZARD_TOTAL_STEPS} — ${WIZARD_STEP_TITLES[wizardCurrentStep - 1]}`;
+
+  // Update step dots and lines
+  for (let i = 1; i <= WIZARD_TOTAL_STEPS; i++) {
+    const dot = document.getElementById(`wizard-dot-${i}`);
+    const label = document.getElementById(`wizard-label-${i}`);
+    const panel = document.getElementById(`wizard-step-${i}`);
+
+    // Dot states
+    dot.classList.remove('active', 'completed');
+    label.classList.remove('active', 'completed');
+    if (i < wizardCurrentStep) {
+      dot.classList.add('completed');
+      dot.innerHTML = '<i class="bi bi-check2 text-xs"></i>';
+      label.classList.add('completed');
+    } else if (i === wizardCurrentStep) {
+      dot.classList.add('active');
+      dot.textContent = i;
+      label.classList.add('active');
+    } else {
+      dot.textContent = i;
+    }
+
+    // Panel visibility
+    panel.classList.remove('active', 'slide-left');
+    if (i === wizardCurrentStep) {
+      panel.classList.add('active');
+      if (direction === 'left') panel.classList.add('slide-left');
+    }
+  }
+
+  // Update connecting lines
+  for (let i = 1; i < WIZARD_TOTAL_STEPS; i++) {
+    const line = document.getElementById(`wizard-line-${i}`);
+    if (i < wizardCurrentStep) {
+      line.classList.add('completed');
+    } else {
+      line.classList.remove('completed');
+    }
+  }
+
+  // Update footer buttons
+  const backBtn = document.getElementById('wizard-back-btn');
+  const spacer = document.getElementById('wizard-back-spacer');
+  const nextBtn = document.getElementById('wizard-next-btn');
+  const saveBtn = document.getElementById('wizard-save-btn');
+
+  if (wizardCurrentStep === 1) {
+    backBtn.classList.add('hidden');
+    spacer.classList.remove('hidden');
+  } else {
+    backBtn.classList.remove('hidden');
+    spacer.classList.add('hidden');
+  }
+
+  if (wizardCurrentStep === WIZARD_TOTAL_STEPS) {
+    nextBtn.classList.add('hidden');
+    saveBtn.classList.remove('hidden');
+  } else {
+    nextBtn.classList.remove('hidden');
+    saveBtn.classList.add('hidden');
+  }
+}
+
+// ── Step 1: Duration ────────────────────────────────────────
 
 function selectDurationPreset(days) {
   document.getElementById('sprint-custom-days').value = days;
@@ -651,33 +730,6 @@ function updateDurationPresetUI(days) {
   });
 }
 
-function setSprintSettingDefault(key, value) {
-  currentSprintSettingDefaults[key] = value;
-  renderSprintSettingDefaultsUI();
-}
-
-function renderSprintSettingDefaultsUI() {
-  const keys = [
-    { key: 'archiveDone', yesId: 'setting-archive-yes', noId: 'setting-archive-no' },
-    { key: 'moveToBacklog', yesId: 'setting-backlog-yes', noId: 'setting-backlog-no' },
-    { key: 'generateReport', yesId: 'setting-report-yes', noId: 'setting-report-no' },
-  ];
-
-  keys.forEach(({ key, yesId, noId }) => {
-    const yesBtn = document.getElementById(yesId);
-    const noBtn = document.getElementById(noId);
-    if (!yesBtn || !noBtn) return;
-
-    if (currentSprintSettingDefaults[key]) {
-      yesBtn.className = 'px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer end-opt-active-yes';
-      noBtn.className = 'px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer end-opt-inactive';
-    } else {
-      yesBtn.className = 'px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer end-opt-inactive';
-      noBtn.className = 'px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer end-opt-active-no';
-    }
-  });
-}
-
 function updateSprintSettingsPreview(durationDays) {
   const settings = getSprintSettings();
   const origin = new Date(settings.originDate + 'T00:00:00');
@@ -698,7 +750,6 @@ function updateSprintSettingsPreview(durationDays) {
 
   const sprintIndex = Math.floor(diffMs / durationMs);
   const rawNumber = sprintIndex + 1;
-  // Read the sprint number input to compute the offset preview
   const numInput = document.getElementById('sprint-number-input');
   const desiredNum = parseInt(numInput.value) || rawNumber;
   const startDate = new Date(origin.getTime() + sprintIndex * durationMs);
@@ -729,9 +780,142 @@ function updateSprintSettingsPreview(durationDays) {
     </div>`;
 }
 
+// ── Step 2: Sprint Dates ────────────────────────────────────
+
+function populateSprintDates() {
+  const sprint = getSprintInfo();
+  const startInput = document.getElementById('sprint-start-date');
+  const endInput = document.getElementById('sprint-end-date');
+  const infoEl = document.getElementById('sprint-date-info');
+
+  if (sprint.isActive && sprint.startDate && sprint.displayEndDate) {
+    startInput.value = sprint.startDate.substring(0, 10);
+    endInput.value = sprint.displayEndDate.substring(0, 10);
+    const days = parseInt(document.getElementById('sprint-custom-days').value) || 14;
+    infoEl.textContent = `Current sprint runs for ${days} days.`;
+  } else {
+    const settings = getSprintSettings();
+    startInput.value = settings.originDate;
+    const endDateMs = new Date(settings.originDate + 'T00:00:00').getTime() + (settings.durationDays - 1) * 86400000;
+    endInput.value = new Date(endDateMs).toISOString().substring(0, 10);
+    infoEl.textContent = 'Sprint has not started yet.';
+  }
+}
+
+function onSprintDateChange() {
+  const startInput = document.getElementById('sprint-start-date');
+  const endInput = document.getElementById('sprint-end-date');
+  const infoEl = document.getElementById('sprint-date-info');
+
+  const startVal = startInput.value;
+  const endVal = endInput.value;
+
+  if (!startVal || !endVal) {
+    infoEl.textContent = 'Please select both dates.';
+    return;
+  }
+
+  const startMs = new Date(startVal + 'T00:00:00').getTime();
+  const endMs = new Date(endVal + 'T00:00:00').getTime();
+  const diffDays = Math.round((endMs - startMs) / 86400000) + 1; // inclusive
+
+  if (diffDays <= 0) {
+    infoEl.textContent = '⚠ End date must be after start date.';
+    infoEl.classList.add('text-red-500');
+    infoEl.classList.remove('text-gray-400', 'dark:text-gray-500');
+    return;
+  }
+
+  infoEl.classList.remove('text-red-500');
+  infoEl.classList.add('text-gray-400', 'dark:text-gray-500');
+
+  // Auto-update the custom days input to match
+  document.getElementById('sprint-custom-days').value = diffDays;
+  updateDurationPresetUI(diffDays);
+  updateSprintSettingsPreview(diffDays);
+
+  infoEl.textContent = `Sprint will run for ${diffDays} day${diffDays !== 1 ? 's' : ''} — duration updated automatically.`;
+}
+
+// ── Step 3: Defaults & Controls ─────────────────────────────
+
+function setSprintSettingDefault(key, value) {
+  currentSprintSettingDefaults[key] = value;
+  renderSprintSettingDefaultsUI();
+}
+
+function renderSprintSettingDefaultsUI() {
+  const keys = [
+    { key: 'archiveDone', yesId: 'setting-archive-yes', noId: 'setting-archive-no' },
+    { key: 'moveToBacklog', yesId: 'setting-backlog-yes', noId: 'setting-backlog-no' },
+    { key: 'generateReport', yesId: 'setting-report-yes', noId: 'setting-report-no' },
+  ];
+
+  keys.forEach(({ key, yesId, noId }) => {
+    const yesBtn = document.getElementById(yesId);
+    const noBtn = document.getElementById(noId);
+    if (!yesBtn || !noBtn) return;
+
+    if (currentSprintSettingDefaults[key]) {
+      yesBtn.className = 'px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer end-opt-active-yes';
+      noBtn.className = 'px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer end-opt-inactive';
+    } else {
+      yesBtn.className = 'px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer end-opt-inactive';
+      noBtn.className = 'px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer end-opt-active-no';
+    }
+  });
+}
+
+function updateWizardPauseButton() {
+  const btn = document.getElementById('wizard-pause-btn');
+  if (!btn) return;
+  const settings = getSprintSettings();
+  if (settings.paused) {
+    btn.innerHTML = '<i class="bi bi-play-circle-fill text-base"></i><span>Resume Sprint</span>';
+    btn.className = 'wizard-danger-btn flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-bold border-2 border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 cursor-pointer';
+  } else {
+    btn.innerHTML = '<i class="bi bi-pause-circle-fill text-base"></i><span>Pause Sprint</span>';
+    btn.className = 'wizard-danger-btn flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-bold border-2 border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 cursor-pointer';
+  }
+}
+
+function wizardPauseSprint() {
+  const sprint = getSprintInfo();
+  if (!sprint.isActive) return;
+
+  const settings = getSprintSettings();
+  if (settings.paused) {
+    // Resume
+    settings.paused = false;
+    settings.pausedAt = null;
+    saveSprintSettings(settings);
+    processSprintTransitions();
+    logActivity('Sprint Resumed', `"${sprint.name}" resumed`);
+    showToast(`${sprint.name} resumed`, 'success');
+  } else {
+    // Pause
+    settings.paused = true;
+    settings.pausedAt = new Date().toISOString();
+    saveSprintSettings(settings);
+    logActivity('Sprint Paused', `"${sprint.name}" paused with ${sprint.daysRemaining} day${sprint.daysRemaining !== 1 ? 's' : ''} remaining`);
+    showToast(`${sprint.name} paused`, 'warning');
+  }
+
+  updateWizardPauseButton();
+  renderTaskBoard();
+}
+
+function wizardEndSprint() {
+  closeSprintSettings();
+  openEndSprintModal();
+}
+
+// ── Save Sprint Settings ────────────────────────────────────
+
 function saveSprintSettingsFromModal() {
   const daysInput = document.getElementById('sprint-custom-days');
   const numInput = document.getElementById('sprint-number-input');
+  const startInput = document.getElementById('sprint-start-date');
   let days = parseInt(daysInput.value) || 14;
   days = Math.max(1, Math.min(60, days));
   let desiredNum = parseInt(numInput.value) || 1;
@@ -739,6 +923,13 @@ function saveSprintSettingsFromModal() {
 
   const settings = getSprintSettings();
   const oldDays = settings.durationDays;
+  const oldOrigin = settings.originDate;
+
+  // Update origin date if the user changed the start date
+  const newOriginDate = startInput.value;
+  if (newOriginDate && newOriginDate !== oldOrigin) {
+    settings.originDate = newOriginDate;
+  }
 
   // Compute the offset needed to make the current sprint match desiredNum
   const origin = new Date(settings.originDate + 'T00:00:00');
@@ -769,6 +960,7 @@ function saveSprintSettingsFromModal() {
   const changes = [];
   if (oldDays !== days) changes.push(`duration → ${durationLabel}`);
   if (oldOffset !== newOffset) changes.push(`sprint number → #${desiredNum}`);
+  if (oldOrigin !== settings.originDate) changes.push(`origin → ${formatDate(settings.originDate)}`);
 
   if (changes.length > 0) {
     logActivity('Sprint Settings', `Settings updated: ${changes.join(', ')}`);
@@ -776,39 +968,6 @@ function saveSprintSettingsFromModal() {
   } else {
     showToast('Sprint settings saved', 'info');
   }
-}
-
-// ── Pause / Resume Sprint ───────────────────────────────────
-
-function pauseSprint() {
-  const sprint = getSprintInfo();
-  if (!sprint.isActive) return;
-
-  const settings = getSprintSettings();
-  settings.paused = true;
-  settings.pausedAt = new Date().toISOString();
-  saveSprintSettings(settings);
-
-  logActivity('Sprint Paused', `"${sprint.name}" paused with ${sprint.daysRemaining} day${sprint.daysRemaining !== 1 ? 's' : ''} remaining`);
-  showToast(`${sprint.name} paused`, 'warning');
-  renderTaskBoard();
-}
-
-function resumeSprint() {
-  const settings = getSprintSettings();
-  if (!settings.paused) return;
-
-  const sprint = getSprintInfo();
-  settings.paused = false;
-  settings.pausedAt = null;
-  saveSprintSettings(settings);
-
-  // Re-process transitions in case sprint boundaries changed while paused
-  processSprintTransitions();
-
-  logActivity('Sprint Resumed', `"${sprint.name}" resumed`);
-  showToast(`${sprint.name} resumed`, 'success');
-  renderTaskBoard();
 }
 
 // ── Delete / End Current Sprint Options ──────────────────────

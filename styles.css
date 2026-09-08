@@ -267,6 +267,143 @@
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
 }
 
+/* ── Wizard Step Indicator ────────────────────────────────── */
+.wizard-steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  padding: 16px 24px 8px;
+}
+
+.wizard-step-item {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+
+.wizard-step-dot {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 800;
+  border: 2px solid #e5e7eb;
+  background: #f9fafb;
+  color: #9ca3af;
+  transition: all 0.3s var(--ease-smooth);
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+}
+.dark .wizard-step-dot {
+  border-color: #374151;
+  background: #1f2937;
+  color: #6b7280;
+}
+
+.wizard-step-dot.active {
+  border-color: #3b82f6;
+  background: linear-gradient(135deg, #3b82f6, #6366f1);
+  color: #ffffff;
+  box-shadow: 0 2px 10px rgba(59, 130, 246, 0.35);
+  transform: scale(1.1);
+}
+
+.wizard-step-dot.completed {
+  border-color: #10b981;
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+}
+
+.wizard-step-line {
+  width: 48px;
+  height: 2px;
+  background: #e5e7eb;
+  transition: background 0.3s ease;
+  flex-shrink: 0;
+}
+.dark .wizard-step-line {
+  background: #374151;
+}
+.wizard-step-line.completed {
+  background: linear-gradient(90deg, #10b981, #3b82f6);
+}
+
+.wizard-step-label {
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: #9ca3af;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-top: 4px;
+  text-align: center;
+  transition: color 0.3s ease;
+  white-space: nowrap;
+}
+.wizard-step-label.active {
+  color: #3b82f6;
+}
+.dark .wizard-step-label.active {
+  color: #60a5fa;
+}
+.wizard-step-label.completed {
+  color: #10b981;
+}
+
+/* ── Wizard Step Panels ───────────────────────────────────── */
+@keyframes wizardSlideInRight {
+  from { transform: translateX(30px); opacity: 0; }
+  to   { transform: translateX(0); opacity: 1; }
+}
+@keyframes wizardSlideInLeft {
+  from { transform: translateX(-30px); opacity: 0; }
+  to   { transform: translateX(0); opacity: 1; }
+}
+.wizard-panel {
+  display: none;
+}
+.wizard-panel.active {
+  display: block;
+  animation: wizardSlideInRight 0.3s var(--ease-smooth);
+}
+.wizard-panel.active.slide-left {
+  animation: wizardSlideInLeft 0.3s var(--ease-smooth);
+}
+
+/* ── Date Input Dark Mode ─────────────────────────────────── */
+input[type="date"].form-input {
+  appearance: none;
+  -webkit-appearance: none;
+}
+input[type="date"].form-input::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.6;
+  transition: opacity 0.2s ease;
+}
+input[type="date"].form-input::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+}
+.dark input[type="date"].form-input::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+}
+
+/* ── Wizard Danger Zone ───────────────────────────────────── */
+.wizard-danger-btn {
+  transition: all 0.2s var(--ease-smooth);
+}
+.wizard-danger-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+.dark .wizard-danger-btn:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
 /* ── Column Counter Circle ─────────────────────────────────── */
 .column-count {
   min-width: 24px;
